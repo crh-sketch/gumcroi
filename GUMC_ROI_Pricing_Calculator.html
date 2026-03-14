@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GUMC Healthcare CEP — ROI & Pricing Calculator</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #F4F8F7;
+  color: #1a1a1a;
+  min-height: 100vh;
+  padding: 2rem 1rem 3rem;
+}
+
+.page { max-width: 960px; margin: 0 auto; }
+
+/* ── header ── */
+.header {
+  background: #0F6E56;
+  border-radius: 16px;
+  padding: 2rem 2.5rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+.header h1 { font-size: 22px; font-weight: 600; color: #fff; line-height: 1.35; }
+.header p  { font-size: 13px; color: #9FE1CB; margin-top: 5px; }
+.hdr-badges { display: flex; gap: 10px; flex-shrink: 0; }
+.hdr-badge {
+  background: rgba(255,255,255,0.13);
+  border-radius: 12px;
+  padding: 12px 18px;
+  text-align: center;
+  min-width: 90px;
+}
+.hdr-badge .bn { font-size: 26px; font-weight: 600; color: #fff; }
+.hdr-badge .bl { font-size: 10px; color: #9FE1CB; margin-top: 3px; text-transform: uppercase; letter-spacing: 0.06em; }
+@media(max-width:620px){ .hdr-badges { display:none; } }
+
+/* ── nav tabs ── */
+.tabs {
+  display: flex;
+  gap: 4px;
+  background: #fff;
+  border: 0.5px solid #e0e0e0;
+  border-radius: 12px;
+  padding: 5px;
+  margin-bottom: 1.25rem;
+}
+.tab {
+  flex: 1;
+  text-align: center;
+  padding: 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  color: #888;
+  border: none;
+  background: transparent;
+  transition: all 0.18s;
+}
+.tab.active { background: #0F6E56; color: #fff; }
+.tab:hover:not(.active) { background: #F4F8F7; color: #333; }
+
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* ── cards ── */
+.card {
+  background: #fff;
+  border: 0.5px solid #e2e8e6;
+  border-radius: 14px;
+  padding: 1.75rem 2rem;
+  margin-bottom: 1.25rem;
+}
+.section-label {
+  font-size: 10px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.1em;
+  color: #aaa; margin-bottom: 1.25rem;
+}
+
+/* ── inputs ── */
+.input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2.5rem; }
+@media(max-width:620px){ .input-grid { grid-template-columns: 1fr; } }
+.ctrl { margin-bottom: 18px; }
+.ctrl-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; }
+.ctrl-top label { font-size: 13px; color: #444; }
+.ctrl-top .val { font-size: 13px; font-weight: 600; color: #0F6E56; }
+input[type=range] {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 4px; border-radius: 2px;
+  background: #dde8e5; outline: none; cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #1D9E75; cursor: pointer;
+  border: 2px solid #fff; box-shadow: 0 0 0 1.5px #1D9E75;
+}
+input[type=range]::-moz-range-thumb {
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #1D9E75; cursor: pointer; border: 2px solid #fff;
+}
+select {
+  width: 100%; height: 36px;
+  border: 1px solid #ddd; border-radius: 8px;
+  background: #fff; color: #1a1a1a;
+  padding: 0 10px; font-size: 13px; cursor: pointer; outline: none;
+}
+select:focus { border-color: #1D9E75; box-shadow: 0 0 0 2px rgba(29,158,117,0.15); }
+
+/* ── metric cards ── */
+.metric-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; margin-bottom: 1.5rem; }
+@media(max-width:620px){ .metric-grid { grid-template-columns: repeat(2,1fr); } }
+.metric { background: #F4F8F7; border-radius: 10px; padding: 14px 16px; }
+.metric .lbl { font-size: 11px; color: #888; margin-bottom: 5px; }
+.metric .num { font-size: 22px; font-weight: 600; color: #1a1a1a; }
+.metric .sub { font-size: 11px; color: #aaa; margin-top: 3px; }
+.metric.hl { background: #E1F5EE; }
+.metric.hl .num { color: #085041; }
+
+/* ── bar ── */
+.bar-wrap { background: #F4F8F7; border-radius: 10px; padding: 16px 18px; margin-bottom: 1.5rem; }
+.bar-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.bar-top span { font-size: 13px; color: #444; }
+.bar-top strong { font-size: 13px; color: #0F6E56; }
+.bar-track { height: 10px; background: #dde8e5; border-radius: 5px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 5px; background: #1D9E75; transition: width 0.35s ease; }
+.bar-labels { display: flex; justify-content: space-between; font-size: 11px; color: #aaa; margin-top: 5px; }
+
+/* ── table ── */
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table thead th {
+  font-size: 10px; font-weight: 600; color: #aaa;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  text-align: left; padding: 8px 10px;
+  border-bottom: 1px solid #eee;
+}
+.data-table thead th:not(:first-child) { text-align: right; }
+.data-table tbody td { padding: 10px 10px; border-bottom: 0.5px solid #f0f0f0; }
+.data-table tbody td.r { text-align: right; font-weight: 500; }
+.data-table tbody td.g { text-align: right; font-weight: 600; color: #0F6E56; }
+.data-table tbody td.red { text-align: right; font-weight: 600; color: #993C1D; }
+.data-table tbody tr.tot td { font-weight: 600; background: #F4F8F7; border-top: 1px solid #ddd; border-bottom: none; }
+.data-table tbody tr.tot td.g { color: #085041; }
+
+/* ── callout ── */
+.callout {
+  border-left: 3px solid #1D9E75;
+  background: #E1F5EE;
+  border-radius: 0 10px 10px 0;
+  padding: 14px 18px;
+  font-size: 13px; color: #085041;
+  line-height: 1.65; margin-bottom: 1.5rem;
+}
+
+/* ── chart ── */
+.chart-wrap { position: relative; width: 100%; height: 260px; }
+.legend { display: flex; gap: 20px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #666; }
+.legend-sw { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+.divider { height: 0.5px; background: #eee; margin: 1.5rem 0; }
+
+/* ── pricing cards ── */
+.pricing-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 1.5rem; }
+@media(max-width:720px){ .pricing-grid { grid-template-columns: repeat(2,1fr); } }
+@media(max-width:440px){ .pricing-grid { grid-template-columns: 1fr; } }
+
+.pricing-card {
+  border: 0.5px solid #e2e8e6;
+  border-radius: 14px;
+  padding: 1.25rem;
+  background: #fff;
+  display: flex; flex-direction: column;
+  transition: border-color 0.2s;
+  cursor: pointer;
+  position: relative;
+}
+.pricing-card:hover { border-color: #1D9E75; }
+.pricing-card.recommended { border: 2px solid #1D9E75; }
+.rec-badge {
+  position: absolute; top: -11px; left: 50%; transform: translateX(-50%);
+  background: #1D9E75; color: #fff;
+  font-size: 10px; font-weight: 600;
+  padding: 3px 12px; border-radius: 20px;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.pricing-card.selected { background: #E1F5EE; border-color: #0F6E56; border-width: 2px; }
+.pc-tier { font-size: 11px; font-weight: 600; color: #aaa; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+.pc-price { font-size: 26px; font-weight: 700; color: #0F6E56; line-height: 1; }
+.pc-price span { font-size: 13px; font-weight: 400; color: #888; }
+.pc-users { font-size: 12px; color: #888; margin: 6px 0 12px; }
+.pc-divider { height: 0.5px; background: #eee; margin-bottom: 12px; }
+.pc-feature { font-size: 12px; color: #444; padding: 3px 0; display: flex; align-items: flex-start; gap: 7px; }
+.pc-feature .ck { flex-shrink: 0; width: 14px; height: 14px; margin-top: 1px; }
+.pc-feature .ck.yes { color: #1D9E75; }
+.pc-feature .ck.no  { color: #ccc; }
+.pc-select {
+  margin-top: auto; padding-top: 14px;
+  width: 100%; padding: 9px;
+  border-radius: 8px; border: 1px solid #1D9E75;
+  background: transparent; color: #0F6E56;
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  transition: all 0.15s;
+}
+.pc-select:hover { background: #1D9E75; color: #fff; }
+.pricing-card.selected .pc-select { background: #0F6E56; color: #fff; border-color: #0F6E56; }
+
+/* ── selected tier summary ── */
+.tier-summary {
+  background: #E1F5EE;
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.tier-summary .ts-name { font-size: 15px; font-weight: 600; color: #085041; }
+.tier-summary .ts-sub  { font-size: 12px; color: #1D9E75; margin-top: 3px; }
+.tier-summary .ts-price { font-size: 28px; font-weight: 700; color: #0F6E56; white-space: nowrap; }
+.tier-summary .ts-right { text-align: right; }
+.tier-summary .ts-save  { font-size: 12px; color: #1D9E75; margin-top: 2px; }
+
+/* ── feature comparison table ── */
+.feat-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.feat-table th {
+  padding: 10px 12px; text-align: center;
+  font-size: 11px; font-weight: 600; color: #888;
+  border-bottom: 1px solid #eee;
+}
+.feat-table th:first-child { text-align: left; }
+.feat-table td { padding: 9px 12px; border-bottom: 0.5px solid #f0f0f0; }
+.feat-table td:not(:first-child) { text-align: center; }
+.feat-table tr:last-child td { border-bottom: none; }
+.feat-table td.cat { font-weight: 600; color: #333; background: #F4F8F7; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; padding: 8px 12px; }
+.feat-table .ck-y { color: #1D9E75; font-size: 15px; }
+.feat-table .ck-n { color: #ddd; font-size: 15px; }
+.feat-table .ck-p { font-size: 11px; font-weight: 600; color: #0F6E56; }
+.feat-table .col-hl { background: #F4FCF8; }
+
+/* ── phase pricing ── */
+.phase-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 1.5rem; }
+@media(max-width:600px){ .phase-grid { grid-template-columns: 1fr; } }
+.phase-card { border-radius: 12px; padding: 1.25rem; border: 0.5px solid #e2e8e6; }
+.phase-card .ph-num { font-size: 10px; font-weight: 600; color: #aaa; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+.phase-card .ph-name { font-size: 15px; font-weight: 600; color: #1a1a1a; margin-bottom: 4px; }
+.phase-card .ph-time { font-size: 12px; color: #888; margin-bottom: 10px; }
+.phase-card .ph-price { font-size: 22px; font-weight: 700; color: #0F6E56; }
+.phase-card .ph-note { font-size: 12px; color: #888; margin-top: 6px; line-height: 1.5; }
+.phase-card.p1 { background: #E1F5EE; border-color: #9FE1CB; }
+.phase-card.p2 { background: #fff; }
+.phase-card.p3 { background: #fff; }
+
+/* ── print / cta ── */
+.cta-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 1.25rem; }
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  border-radius: 9px; padding: 10px 22px;
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  transition: all 0.15s; text-decoration: none;
+}
+.btn-primary { background: #0F6E56; color: #fff; border: none; }
+.btn-primary:hover { background: #085041; }
+.btn-outline { background: #fff; color: #0F6E56; border: 1px solid #1D9E75; }
+.btn-outline:hover { background: #E1F5EE; }
+
+.footer {
+  text-align: center; font-size: 11px; color: #bbb;
+  margin-top: 1.5rem; padding-bottom: 1rem; line-height: 1.8;
+}
+
+@media print {
+  body { background: #fff; }
+  .tabs, .cta-row { display: none; }
+  .panel { display: block !important; }
+  .card { page-break-inside: avoid; border: 1px solid #ddd; }
+  .header, .pricing-card.recommended, .phase-card.p1 { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- header -->
+  <div class="header">
+    <div>
+      <h1>Google Unified Management Console<br>Healthcare CEP — ROI &amp; Pricing</h1>
+      <p>Adjust the inputs below to generate a personalised business case</p>
+    </div>
+    <div class="hdr-badges">
+      <div class="hdr-badge"><div class="bn" id="hdr-roi">—</div><div class="bl">Year 1 ROI</div></div>
+      <div class="hdr-badge"><div class="bn" id="hdr-save">—</div><div class="bl">Savings</div></div>
+    </div>
+  </div>
+
+  <!-- tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('roi',this)">ROI Calculator</button>
+    <button class="tab" onclick="switchTab('pricing',this)">Pricing Tiers</button>
+    <button class="tab" onclick="switchTab('comparison',this)">Feature Comparison</button>
+    <button class="tab" onclick="switchTab('phases',this)">Go-to-Market Phases</button>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       PANEL 1 — ROI CALCULATOR
+  ════════════════════════════════════════════════════════════ -->
+  <div id="panel-roi" class="panel active">
+
+    <div class="card">
+      <p class="section-label">Organization profile</p>
+      <div class="input-grid">
+        <div>
+          <div class="ctrl">
+            <div class="ctrl-top"><label>Clinical users</label><span class="val" id="users-out">1,500</span></div>
+            <input type="range" id="users" min="200" max="10000" step="100" value="1500">
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><label>Applications to migrate</label><span class="val" id="apps-out">200</span></div>
+            <input type="range" id="apps" min="20" max="800" step="10" value="200">
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><label>Imprivata already deployed?</label></div>
+            <select id="imprivata">
+              <option value="1">Yes — Imprivata EAM deployed</option>
+              <option value="0">No — starting fresh</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <div class="ctrl">
+            <div class="ctrl-top"><label>Selected GUMC tier</label></div>
+            <select id="tier-select" onchange="syncTierFromSelect()">
+              <option value="24000">Starter — $24,000/yr</option>
+              <option value="72000" selected>Clinical — $72,000/yr</option>
+              <option value="150000">Enterprise — $150,000/yr</option>
+              <option value="custom">System — Custom</option>
+            </select>
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><label>Internal IT hourly rate</label><span class="val" id="itrate-out">$95/hr</span></div>
+            <input type="range" id="itrate" min="50" max="200" step="5" value="95">
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><label>Post-deployment support retainer?</label></div>
+            <select id="retainer">
+              <option value="1">Yes — currently budgeted ($15K/mo)</option>
+              <option value="0">No — not currently in budget</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="section-label">ROI summary</p>
+      <div class="metric-grid">
+        <div class="metric hl">
+          <div class="lbl">Total savings (year 1)</div>
+          <div class="num" id="m-savings">$0</div>
+          <div class="sub">vs. consulting path</div>
+        </div>
+        <div class="metric">
+          <div class="lbl">Consulting cost avoided</div>
+          <div class="num" id="m-consult">$0</div>
+          <div class="sub">one-time engagement</div>
+        </div>
+        <div class="metric">
+          <div class="lbl">Deployment time</div>
+          <div class="num" id="m-weeks">0 wks</div>
+          <div class="sub" id="m-weeks-sub">vs. consulting</div>
+        </div>
+        <div class="metric">
+          <div class="lbl">Payback period</div>
+          <div class="num" id="m-payback">0 mo</div>
+          <div class="sub">platform vs. consulting</div>
+        </div>
+      </div>
+
+      <div class="bar-wrap">
+        <div class="bar-top">
+          <span>Year-1 value delivered</span>
+          <strong id="roi-label">0% ROI</strong>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="roi-bar" style="width:0%"></div></div>
+        <div class="bar-labels"><span>$0</span><span id="bar-max">$500K</span></div>
+      </div>
+
+      <div class="callout" id="callout"></div>
+    </div>
+
+    <div class="card">
+      <p class="section-label">Cost breakdown — year 1</p>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width:46%">Item</th>
+            <th>Without GUMC</th>
+            <th>With GUMC</th>
+            <th>Savings</th>
+          </tr>
+        </thead>
+        <tbody id="breakdown"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <p class="section-label">3-year total cost of ownership</p>
+      <div class="chart-wrap"><canvas id="chart-roi"></canvas></div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-sw" style="background:#B4B2A9"></div>Consulting path</div>
+        <div class="legend-item"><div class="legend-sw" style="background:#1D9E75"></div>GUMC platform</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       PANEL 2 — PRICING TIERS
+  ════════════════════════════════════════════════════════════ -->
+  <div id="panel-pricing" class="panel">
+
+    <div class="card">
+      <p class="section-label">Choose your plan</p>
+      <div class="pricing-grid">
+
+        <!-- Starter -->
+        <div class="pricing-card" id="pc-starter" onclick="selectTier('starter',24000,this)">
+          <div class="pc-tier">Starter</div>
+          <div class="pc-price">$24K<span>/yr</span></div>
+          <div class="pc-users">Up to 1,000 users</div>
+          <div class="pc-divider"></div>
+          <div class="pc-feature"><svg class="ck yes" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#1D9E75"/><path d="M4 7l2 2 4-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>CEP license deployment</div>
+          <div class="pc-feature"><svg class="ck yes" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#1D9E75"/><path d="M4 7l2 2 4-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>AI policy recommendations</div>
+          <div class="pc-feature"><svg class="ck yes" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#1D9E75"/><path d="M4 7l2 2 4-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Deployment dashboard</div>
+          <div class="pc-feature"><svg class="ck no" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#e0e0e0"/><path d="M5 9l4-4M9 9L5 5" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg><span style="color:#bbb">Imprivata connector</span></div>
+          <div class="pc-feature"><svg class="ck no" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#e0e0e0"/><path d="M5 9l4-4M9 9L5 5" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg><span style="color:#bbb">HIPAA dashboard</span></div>
+          <div class="pc-feature"><svg class="ck no" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#e0e0e0"/><path d="M5 9l4-4M9 9L5 5" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg><span style="color:#bbb">Clinical personas</span></div>
+          <button class="pc-select">Select Starter</button>
+        </div>
+
+        <!-- Clinical (recommended) -->
+        <div class="pricing-card recommended" id="pc-clinical" onclick="selectTier('clinical',72000,this)">
+          <div class="rec-badge">Most popular</div>
+          <div class="pc-tier">Clinical</div>
+          <div class="pc-price">$72K<span>/yr</span></div>
+          <div class="pc-users">Up to 5,000 users</div>
+          <div class="pc-divider"></div>
+          <div class="pc-feature"><svg class="ck yes" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#1D9E75"/><path d="M4 7l2 2 4-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Everything in Starter</div>
+          <div class="pc-feature"><svg class="ck yes" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#1D9E75"/><path d="M4 7l2 2 4-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Imprivata EAM connector</div>
+          <div class="pc-feature"><svg class="ck yes" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#1D9E75"/><path d="M4 7l2 2 4-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>AuthX connector</div>
+          <div class="pc-feature"><svg class="ck yes" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#1D9E75"/><path d="M4 7l2 2 4-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>HIPAA compliance dashboard</div>
+          <div class="pc-feature"><svg class="ck yes" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#1D9E75"/><path d="M4 7l2 2 4-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Clinical persona templates</div>
+          <div class="pc-feature"><svg class="ck no" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#e0e0e0"/><path d="M5 9l4-4M9 9L5 5" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg><span style="color:#bbb">Terraform / IaC export</span></div>
+          <button class="pc-select">Select Clinical</button>
+        </div>
+
+        <!-- Enterprise -->
+        <div class="pricing-card" id="pc-enterprise" onclick="selectTier('enterprise',150000,this)">
+          <div class="pc-tier">Enterprise</div>
+          <div class="pc-price">$150K<span>/yr</span></div>
+          <div class="pc-users">Up to 10,000 users</div>
+          <div class="pc-divider"></div>
+          <div class="pc-feature"><svg class="ck yes" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#1D9E75"/><path d="M4 7l2 2 4-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Everything in Clinical</div>
+          <div class="pc-feature"><svg class="ck yes" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#1D9E75"/><path d="M4 7l2 2 4-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Terraform / IaC export</div>
+          <div class="pc-feature"><svg class="ck yes" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#1D9E75"/><path d="M4 7l2 2 4-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>EHR-safe validation engine</div>
+          <div class="pc-feature"><svg class="ck yes" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#1D9E75"/><path d="M4 7l2 2 4-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Clinical ring orchestrator</div>
+          <div class="pc-feature"><svg class="ck yes" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#1D9E75"/><path d="M4 7l2 2 4-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>PAC file builder</div>
+          <div class="pc-feature"><svg class="ck yes" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#1D9E75"/><path d="M4 7l2 2 4-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Dedicated CSM</div>
+          <button class="pc-select">Select Enterprise</button>
+        </div>
+
+        <!-- System -->
+        <div class="pricing-card" id="pc-system" onclick="selectTier('system',0,this)">
+          <div class="pc-tier">System</div>
+          <div class="pc-price" style="font-size:20px;padding-top:3px;">Custom</div>
+          <div class="pc-users">10,000+ users</div>
+          <div class="pc-divider"></div>
+          <div class="pc-feature"><svg class="ck yes" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#1D9E75"/><path d="M4 7l2 2 4-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Everything in Enterprise</div>
+          <div class="pc-feature"><svg class="ck yes" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#1D9E75"/><path d="M4 7l2 2 4-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Multi-hospital / tenant</div>
+          <div class="pc-feature"><svg class="ck yes" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#1D9E75"/><path d="M4 7l2 2 4-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Custom SLA &amp; support</div>
+          <div class="pc-feature"><svg class="ck yes" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#1D9E75"/><path d="M4 7l2 2 4-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Executive sponsor</div>
+          <div class="pc-feature"><svg class="ck yes" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#1D9E75"/><path d="M4 7l2 2 4-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Custom integrations</div>
+          <div class="pc-feature"><svg class="ck yes" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" fill="#1D9E75"/><path d="M4 7l2 2 4-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>On-site implementation</div>
+          <button class="pc-select">Contact Sales</button>
+        </div>
+
+      </div>
+
+      <div class="tier-summary" id="tier-summary">
+        <div>
+          <div class="ts-name" id="ts-name">Clinical tier selected</div>
+          <div class="ts-sub" id="ts-sub">Up to 5,000 users · Includes Imprivata connector + HIPAA dashboard</div>
+        </div>
+        <div class="ts-right">
+          <div class="ts-price" id="ts-price">$72,000/yr</div>
+          <div class="ts-save" id="ts-save">Estimated year-1 saving: calculating...</div>
+        </div>
+      </div>
+
+      <div class="callout" id="pricing-callout">Select a tier above to see your personalised savings estimate. Your inputs from the ROI calculator are used automatically.</div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       PANEL 3 — FEATURE COMPARISON
+  ════════════════════════════════════════════════════════════ -->
+  <div id="panel-comparison" class="panel">
+    <div class="card">
+      <p class="section-label">Full feature comparison</p>
+      <table class="feat-table">
+        <thead>
+          <tr>
+            <th style="width:40%">Feature</th>
+            <th>Starter</th>
+            <th>Clinical</th>
+            <th class="col-hl">Enterprise</th>
+            <th>System</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="cat" colspan="5">Core deployment</td></tr>
+          <tr><td>CEP license deployment (OU-based)</td><td><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td><td class="col-hl"><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td></tr>
+          <tr><td>AI policy recommendations</td><td><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td><td class="col-hl"><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td></tr>
+          <tr><td>Deployment progress dashboard</td><td><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td><td class="col-hl"><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td></tr>
+          <tr><td>Google Admin Console connector</td><td><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td><td class="col-hl"><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td></tr>
+
+          <tr><td class="cat" colspan="5">Healthcare identity</td></tr>
+          <tr><td>Imprivata EAM connector + app audit</td><td><span class="ck-n">✗</span></td><td><span class="ck-y">✓</span></td><td class="col-hl"><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td></tr>
+          <tr><td>AuthX connector + policy sync</td><td><span class="ck-n">✗</span></td><td><span class="ck-y">✓</span></td><td class="col-hl"><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td></tr>
+          <tr><td>Clinical app compatibility classifier</td><td><span class="ck-n">✗</span></td><td><span class="ck-y">✓</span></td><td class="col-hl"><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td></tr>
+          <tr><td>Auto-generated migration register</td><td><span class="ck-n">✗</span></td><td><span class="ck-y">✓</span></td><td class="col-hl"><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td></tr>
+
+          <tr><td class="cat" colspan="5">Clinical policy &amp; compliance</td></tr>
+          <tr><td>Clinical persona templates (6 types)</td><td><span class="ck-n">✗</span></td><td><span class="ck-y">✓</span></td><td class="col-hl"><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td></tr>
+          <tr><td>HIPAA Technical Safeguards dashboard</td><td><span class="ck-n">✗</span></td><td><span class="ck-y">✓</span></td><td class="col-hl"><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td></tr>
+          <tr><td>HIPAA audit-ready PDF export</td><td><span class="ck-n">✗</span></td><td><span class="ck-y">✓</span></td><td class="col-hl"><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td></tr>
+          <tr><td>EHR-safe policy validation (Epic / Cerner)</td><td><span class="ck-n">✗</span></td><td><span class="ck-n">✗</span></td><td class="col-hl"><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td></tr>
+          <tr><td>EHR policy simulation / dry-run mode</td><td><span class="ck-n">✗</span></td><td><span class="ck-n">✗</span></td><td class="col-hl"><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td></tr>
+
+          <tr><td class="cat" colspan="5">Automation &amp; DevOps</td></tr>
+          <tr><td>PAC file builder &amp; tester</td><td><span class="ck-n">✗</span></td><td><span class="ck-n">✗</span></td><td class="col-hl"><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td></tr>
+          <tr><td>Terraform / IaC export engine</td><td><span class="ck-n">✗</span></td><td><span class="ck-n">✗</span></td><td class="col-hl"><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td></tr>
+          <tr><td>CI/CD pipeline templates</td><td><span class="ck-n">✗</span></td><td><span class="ck-n">✗</span></td><td class="col-hl"><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td></tr>
+          <tr><td>Clinical ring rollout orchestrator</td><td><span class="ck-n">✗</span></td><td><span class="ck-n">✗</span></td><td class="col-hl"><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td></tr>
+          <tr><td>Rollout scheduling &amp; blackout windows</td><td><span class="ck-n">✗</span></td><td><span class="ck-n">✗</span></td><td class="col-hl"><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td></tr>
+
+          <tr><td class="cat" colspan="5">Scale &amp; support</td></tr>
+          <tr><td>Users included</td><td><span class="ck-p">1,000</span></td><td><span class="ck-p">5,000</span></td><td class="col-hl"><span class="ck-p">10,000</span></td><td><span class="ck-p">Unlimited</span></td></tr>
+          <tr><td>Multi-hospital / multi-tenant</td><td><span class="ck-n">✗</span></td><td><span class="ck-n">✗</span></td><td class="col-hl"><span class="ck-n">✗</span></td><td><span class="ck-y">✓</span></td></tr>
+          <tr><td>Dedicated customer success manager</td><td><span class="ck-n">✗</span></td><td><span class="ck-n">✗</span></td><td class="col-hl"><span class="ck-y">✓</span></td><td><span class="ck-y">✓</span></td></tr>
+          <tr><td>Custom SLA</td><td><span class="ck-n">✗</span></td><td><span class="ck-n">✗</span></td><td class="col-hl"><span class="ck-n">✗</span></td><td><span class="ck-y">✓</span></td></tr>
+          <tr><td>On-site implementation support</td><td><span class="ck-n">✗</span></td><td><span class="ck-n">✗</span></td><td class="col-hl"><span class="ck-n">✗</span></td><td><span class="ck-y">✓</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       PANEL 4 — GO TO MARKET PHASES
+  ════════════════════════════════════════════════════════════ -->
+  <div id="panel-phases" class="panel">
+    <div class="card">
+      <p class="section-label">Recommended go-to-market pricing phases</p>
+      <div class="phase-grid">
+        <div class="phase-card p1">
+          <div class="ph-num">Phase 1 · Now</div>
+          <div class="ph-name">Design Partner</div>
+          <div class="ph-time">Months 1–6</div>
+          <div class="ph-price">$15K–$25K/yr</div>
+          <div class="ph-note">3–5 health systems get early access in exchange for co-development feedback, usage data, and a public case study. Funds early development and generates proof points.</div>
+        </div>
+        <div class="phase-card p2">
+          <div class="ph-num">Phase 2 · Launch</div>
+          <div class="ph-name">Pilot Pricing</div>
+          <div class="ph-time">Months 3–9</div>
+          <div class="ph-price">$45K–$72K/yr</div>
+          <div class="ph-note">Once one design partner is live, move new customers to Clinical tier pricing. The design partner case study is the primary conversion tool. Keep Starter as an entry point for smaller organizations.</div>
+        </div>
+        <div class="phase-card p3">
+          <div class="ph-num">Phase 3 · Scale</div>
+          <div class="ph-name">Full Pricing</div>
+          <div class="ph-time">Month 6+</div>
+          <div class="ph-price">$24K–$150K+/yr</div>
+          <div class="ph-note">Roll out full tier structure. Grandfathered design partners stay at their contracted rate as a loyalty incentive. Add consumption pricing for app migrations above tier limits.</div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <p class="section-label">Key pricing principles</p>
+
+      <table class="data-table">
+        <thead>
+          <tr><th style="width:28%">Principle</th><th>Rationale</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Imprivata connector in Clinical tier only</td><td>It's the single most valuable feature — it should pull buyers up from Starter. Putting it behind a paywall creates a clear upsell motion.</td></tr>
+          <tr><td>Anchor all conversations to the ROI calculator</td><td>A 2,000-user system at $72K/yr that avoids $380K in consulting spend has a 400%+ ROI. The pricing conversation becomes irrelevant when that number is visible.</td></tr>
+          <tr><td>Don't publish pricing on the website yet</td><td>At this stage, a discovery call to qualify the prospect and size the deal is more valuable than self-serve. Publish pricing once you have 10+ customers and clear pricing benchmarks.</td></tr>
+          <tr><td>Design partner discount is a business decision, not charity</td><td>$15–25K covers some development cost and buys a case study worth 10x that in pipeline value. Frame it as a partnership, not a discount.</td></tr>
+          <tr><td>Price at 15–20% of the consulting cost displaced</td><td>At the Clinical tier for a typical health system, GUMC costs ~18% of the consulting engagement it replaces. That's the framing, not a feature list comparison.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- cta row -->
+  <div class="cta-row">
+    <button class="btn btn-primary" onclick="window.print()">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M4 6V1h8v5M4 12H2a1 1 0 01-1-1V7a1 1 0 011-1h12a1 1 0 011 1v4a1 1 0 01-1 1h-2M4 9h8v6H4V9z" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Print / Save as PDF
+    </button>
+    <button class="btn btn-outline" onclick="sendPrompt('Can you help me build a one-page sales leave-behind for GUMC healthcare CEP based on these numbers?')">
+      Generate sales one-pager ↗
+    </button>
+  </div>
+
+  <div class="footer">
+    Google Unified Management Console &nbsp;|&nbsp; Healthcare CEP ROI &amp; Pricing &nbsp;|&nbsp; Confidential<br>
+    Estimates based on industry benchmarks for healthcare CEP deployments. Actual results will vary by organization.
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const fmt  = n => '$' + Math.round(n).toLocaleString();
+const fmtK = n => n >= 1000000 ? '$'+(n/1000000).toFixed(1)+'M' : '$'+Math.round(n/1000)+'K';
+
+let roiChart = null;
+let selectedTierPrice = 72000;
+let selectedTierName  = 'Clinical';
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'roi') calc();
+}
+
+function selectTier(name, price, card) {
+  document.querySelectorAll('.pricing-card').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+  selectedTierPrice = price;
+  selectedTierName  = name.charAt(0).toUpperCase() + name.slice(1);
+
+  const tiers = {
+    starter:    { label: 'Starter tier selected',    sub: 'Up to 1,000 users · Core deployment + AI policy recommendations',                    price: '$24,000/yr' },
+    clinical:   { label: 'Clinical tier selected',   sub: 'Up to 5,000 users · Includes Imprivata connector + HIPAA dashboard',                 price: '$72,000/yr' },
+    enterprise: { label: 'Enterprise tier selected', sub: 'Up to 10,000 users · Full feature set including EHR validation + ring orchestrator', price: '$150,000/yr' },
+    system:     { label: 'System tier selected',     sub: 'Unlimited users · Custom pricing, multi-hospital support, on-site implementation',    price: 'Custom' },
+  };
+  const t = tiers[name];
+  document.getElementById('ts-name').textContent  = t.label;
+  document.getElementById('ts-sub').textContent   = t.sub;
+  document.getElementById('ts-price').textContent = t.price;
+
+  const select = document.getElementById('tier-select');
+  select.value = price === 0 ? 'custom' : String(price);
+
+  updatePricingCallout();
+}
+
+function syncTierFromSelect() {
+  const val = document.getElementById('tier-select').value;
+  if (val === 'custom') { selectTier('system', 0, document.getElementById('pc-system')); return; }
+  const map = { '24000': 'starter', '72000': 'clinical', '150000': 'enterprise' };
+  const name = map[val];
+  if (name) selectTier(name, +val, document.getElementById('pc-' + name));
+}
+
+function updatePricingCallout() {
+  if (selectedTierPrice === 0) {
+    document.getElementById('pricing-callout').textContent = 'Contact our sales team for System tier pricing. We\'ll build a custom proposal based on your number of hospitals, users, and integration requirements.';
+    document.getElementById('ts-save').textContent = 'Custom pricing available';
+    return;
+  }
+  const { savings } = getCalcValues();
+  const tierSavings = savings - selectedTierPrice + 72000;
+  document.getElementById('ts-save').textContent = 'Estimated year-1 saving vs. consulting: ' + fmt(Math.max(0, savings));
+  document.getElementById('pricing-callout').textContent =
+    'At the ' + selectedTierName + ' tier (' + fmt(selectedTierPrice) + '/yr), your estimated year-1 saving versus a traditional consulting engagement is ' +
+    fmt(Math.max(0, savings)) + '. That represents a ' + Math.round((savings / selectedTierPrice) * 100) + '% ROI in the first year alone.';
+}
+
+function getCalcValues() {
+  const users    = +document.getElementById('users').value;
+  const apps     = +document.getElementById('apps').value;
+  const platform = selectedTierPrice || 72000;
+  const itrate   = +document.getElementById('itrate').value;
+  const hasImp   = +document.getElementById('imprivata').value;
+  const hasRet   = +document.getElementById('retainer').value;
+
+  const baseConsult    = 120000 + (users * 80) + (apps * 180);
+  const cappedConsult  = Math.min(Math.max(baseConsult, 180000), 650000);
+  const consultingCost = Math.round(cappedConsult * (hasImp ? 0.75 : 1.0));
+  const retainerCost   = hasRet ? 15000 * 12 : 0;
+  const internalHours  = hasImp ? 80 : 240;
+  const internalCost   = internalHours * itrate;
+  const gumcInternal   = 20 * itrate;
+  const withoutTotal   = consultingCost + retainerCost + internalCost;
+  const withTotal      = platform + gumcInternal;
+  const savings        = withoutTotal - withTotal;
+  const roi            = withTotal > 0 ? Math.round((savings / withTotal) * 100) : 0;
+  const payback        = withTotal > 0 ? Math.max(1, Math.round(withTotal / (savings / 12))) : 0;
+  const weeksWithout   = hasImp ? 10 : 14;
+  const weeksWithGUMC  = hasImp ? 2  : 4;
+
+  return { users, apps, platform, itrate, hasImp, hasRet, consultingCost, retainerCost, internalCost, gumcInternal, withoutTotal, withTotal, savings, roi, payback, weeksWithout, weeksWithGUMC };
+}
+
+function calc() {
+  const v = getCalcValues();
+
+  document.getElementById('users-out').textContent    = v.users.toLocaleString();
+  document.getElementById('apps-out').textContent     = v.apps.toLocaleString();
+  document.getElementById('itrate-out').textContent   = '$' + v.itrate + '/hr';
+  document.getElementById('hdr-roi').textContent      = v.roi + '%';
+  document.getElementById('hdr-save').textContent     = fmtK(v.savings);
+  document.getElementById('m-savings').textContent    = fmt(v.savings);
+  document.getElementById('m-consult').textContent    = fmt(v.consultingCost);
+  document.getElementById('m-weeks').textContent      = v.weeksWithGUMC + ' wks';
+  document.getElementById('m-weeks-sub').textContent  = 'vs. ' + v.weeksWithout + ' wks consulting';
+  document.getElementById('m-payback').textContent    = Math.min(v.payback, 24) + ' mo';
+  document.getElementById('roi-label').textContent    = v.roi + '% ROI';
+
+  const barMax = Math.max(v.withoutTotal, v.withTotal) * 1.1;
+  document.getElementById('roi-bar').style.width  = Math.min(100, Math.round((v.savings / barMax) * 100)) + '%';
+  document.getElementById('bar-max').textContent  = fmtK(barMax);
+
+  const impNote = v.hasImp
+    ? 'With Imprivata EAM deployed, the GUMC app audit connector eliminates the most expensive discovery phase — reducing consulting scope by ~25% and internal IT effort by ~65%.'
+    : 'Without Imprivata, app discovery and classification is fully manual. GUMC compresses a ' + v.weeksWithout + '-week engagement to approximately ' + v.weeksWithGUMC + ' weeks of guided internal effort.';
+  document.getElementById('callout').textContent =
+    impNote + ' At ' + v.users.toLocaleString() + ' users and ' + v.apps + ' apps on the ' + selectedTierName + ' tier, your estimated year-1 ROI is ' + v.roi + '%, with a payback period of approximately ' + Math.min(v.payback, 24) + ' months.';
+
+  const rows = [
+    { label: 'Consulting engagement (one-time)', wo: v.consultingCost, wi: 0 },
+    { label: 'Post-deployment retainer (annual)', wo: v.retainerCost, wi: 0 },
+    { label: 'Internal IT deployment hours', wo: v.internalCost, wi: v.gumcInternal },
+    { label: 'GUMC platform license (annual)', wo: 0, wi: v.platform },
+  ];
+  const tbody = document.getElementById('breakdown');
+  tbody.innerHTML = '';
+  rows.forEach(r => {
+    const diff = r.wo - r.wi;
+    const cls  = diff < 0 ? 'red' : 'g';
+    const tr   = document.createElement('tr');
+    tr.innerHTML = `<td>${r.label}</td>
+      <td class="r">${r.wo > 0 ? fmt(r.wo) : '—'}</td>
+      <td class="r">${r.wi > 0 ? fmt(r.wi) : '—'}</td>
+      <td class="${cls}">${diff < 0 ? '-'+fmt(Math.abs(diff)) : fmt(diff)}</td>`;
+    tbody.appendChild(tr);
+  });
+  const tot = document.createElement('tr');
+  tot.className = 'tot';
+  tot.innerHTML = `<td>Total (year 1)</td><td class="r">${fmt(v.withoutTotal)}</td><td class="r">${fmt(v.withTotal)}</td><td class="g">${fmt(v.savings)}</td>`;
+  tbody.appendChild(tot);
+
+  const yr1W = v.withoutTotal, yr2W = v.retainerCost + v.internalCost * 0.3, yr3W = v.retainerCost + v.internalCost * 0.3;
+  const yr1G = v.withTotal,    yr2G = v.platform * 0.9 + v.gumcInternal * 0.2, yr3G = v.platform * 0.85 + v.gumcInternal * 0.1;
+
+  if (roiChart) roiChart.destroy();
+  roiChart = new Chart(document.getElementById('chart-roi'), {
+    type: 'bar',
+    data: {
+      labels: ['Year 1', 'Year 2', 'Year 3'],
+      datasets: [
+        { label: 'Consulting path', data: [Math.round(yr1W), Math.round(yr2W), Math.round(yr3W)], backgroundColor: '#B4B2A9' },
+        { label: 'GUMC platform',   data: [Math.round(yr1G), Math.round(yr2G), Math.round(yr3G)], backgroundColor: '#1D9E75' },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: {
+        callbacks: { label: ctx => ' ' + ctx.dataset.label + ': ' + fmt(ctx.raw) }
+      }},
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#888' } },
+        y: { ticks: { color: '#888', callback: v => fmtK(v) }, grid: { color: 'rgba(0,0,0,0.06)' } }
+      }
+    }
+  });
+
+  updatePricingCallout();
+}
+
+['users','apps','itrate','imprivata','retainer','tier-select'].forEach(id => {
+  document.getElementById(id).addEventListener('input',  calc);
+  document.getElementById(id).addEventListener('change', calc);
+});
+
+selectTier('clinical', 72000, document.getElementById('pc-clinical'));
+calc();
+</script>
+</body>
+</html>
